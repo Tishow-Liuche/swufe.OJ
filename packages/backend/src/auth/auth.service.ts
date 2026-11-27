@@ -73,18 +73,23 @@ export class AuthService {
   async login(dto: LoginDto) {
     const account = (dto.account || dto.username || '').trim();
     if (!account) {
-      throw new BadRequestException('请输入用户名或邮箱');
+      throw new BadRequestException('请输入用户名、邮箱或学号');
     }
 
-    const user = await this.prisma.user.findFirst({
+    const users = await this.prisma.user.findMany({
       where: {
         deletedAt: null,
         OR: [
           { username: { equals: account, mode: 'insensitive' } },
           { email: { equals: account, mode: 'insensitive' } },
+          { studentId: account },
         ],
       },
     });
+    if (users.length > 1) {
+      throw new UnauthorizedException('登录标识对应多个账号，请改用邮箱登录或联系管理员');
+    }
+    const user = users[0];
     if (!user) {
       throw new UnauthorizedException('账号或密码错误');
     }

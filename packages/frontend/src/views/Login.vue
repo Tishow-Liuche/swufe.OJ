@@ -236,7 +236,7 @@ async function submit() {
         <form class="auth-form" novalidate @submit.prevent="submit">
           <template v-if="mode === 'login'">
             <label class="field-group" for="login-account">
-              <span class="field-label">用户名或邮箱</span>
+              <span class="field-label">用户名、邮箱或学号</span>
               <span class="input-shell">
                 <AtSign :size="18" aria-hidden="true" />
                 <input
@@ -244,7 +244,7 @@ async function submit() {
                   v-model="loginForm.account"
                   type="text"
                   autocomplete="username"
-                  placeholder="输入用户名或邮箱"
+                  placeholder="输入用户名、邮箱或学号"
                   autofocus
                   required
                 />

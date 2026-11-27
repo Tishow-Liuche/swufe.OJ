@@ -275,7 +275,7 @@ describe('AuthService refresh sessions', () => {
     const password = await bcrypt.hash('Passw0rd1', 4);
     const prisma: any = {
       user: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'u1', password, mustChangePassword: false }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'u1', password, mustChangePassword: false }]),
         findUnique: jest.fn().mockResolvedValue({ authVersion: 0 }),
       },
       userSession: { create: jest.fn().mockResolvedValue({}) },
@@ -318,14 +318,14 @@ describe('AuthService refresh sessions', () => {
 
   it('does not issue a session for a logically deleted account', async () => {
     const prisma: any = {
-      user: { findFirst: jest.fn().mockResolvedValue(null) },
+      user: { findMany: jest.fn().mockResolvedValue([]) },
       userSession: { create: jest.fn() },
     };
     const service = new AuthService(prisma, { sign: jest.fn() } as any, { get: jest.fn() } as any);
 
     await expect(service.login({ account: 'deleted-user', password: 'Passw0rd1' }))
       .rejects.toBeInstanceOf(UnauthorizedException);
-    expect(prisma.user.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+    expect(prisma.user.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ deletedAt: null }),
     }));
   });
