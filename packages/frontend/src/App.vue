@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { Bell, CalendarCheck, Mail, Menu, Search, X } from '@lucide/vue';
-import { useRoute, useRouter } from 'vue-router';
+import { isNavigationFailure, START_LOCATION, useRoute, useRouter } from 'vue-router';
 import api from './api/client';
 import { useAuthStore } from './stores/auth';
 import UserAvatar from './components/UserAvatar.vue';
 
 const router = useRouter();
 const route = useRoute();
+const awaitingFirstRoute = computed(() => router.currentRoute.value === START_LOCATION);
+const firstRouteError = shallowRef<unknown>();
 const auth = useAuthStore();
 const mobileMenuOpen = ref(false);
 const mobileMenuToggle = ref<HTMLButtonElement | null>(null);
@@ -20,6 +22,25 @@ const isHomeRoute = computed(() => route.path === '/');
 
 watch(() => route.fullPath, closeMobileMenu);
 watch(() => auth.user?.id, () => void fetchNotificationUnread());
+
+// A cancelled first navigation has no previous page for RouterView to display.
+void router.isReady().catch(error => { firstRouteError.value = error; });
+
+async function retryFirstRoute() {
+  if (!awaitingFirstRoute.value || !firstRouteError.value) return;
+  if (!isNavigationFailure(firstRouteError.value)) {
+    // Browsers can cache a failed dynamic import for the life of this document.
+    window.location.reload();
+    return;
+  }
+  firstRouteError.value = undefined;
+  try {
+    // The address bar still contains the requested path, query and hash.
+    firstRouteError.value = await router.replace(router.options.history.location);
+  } catch (error) {
+    firstRouteError.value = error;
+  }
+}
 
 onMounted(() => {
   window.addEventListener('keydown', handleGlobalKeydown);
@@ -191,7 +212,11 @@ async function logout() {
     </Transition>
 
     <main class="app-main">
-      <router-view :key="route.path.startsWith('/problems/') ? route.fullPath : undefined" />
+      <div v-if="awaitingFirstRoute" class="initial-route-state">
+        <p role="status">{{ firstRouteError ? '页面暂时无法加载，请稍后重试。' : '正在加载页面…' }}</p>
+        <button v-if="firstRouteError" type="button" @click="retryFirstRoute">重试</button>
+      </div>
+      <router-view v-else :key="route.path.startsWith('/problems/') ? route.fullPath : undefined" />
     </main>
   </div>
 </template>
@@ -417,6 +442,22 @@ nav a.router-link-exact-active,
 .app-main {
   width: 100%;
   flex: 1;
+}
+
+.initial-route-state {
+  padding: 64px 16px;
+  text-align: center;
+  color: #53627a;
+}
+
+.initial-route-state button {
+  margin-top: 12px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 6px;
+  background: #2469ad;
+  color: #fff;
+  font: inherit;
 }
 
 .global-problem-search {
