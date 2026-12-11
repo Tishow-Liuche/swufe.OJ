@@ -1,0 +1,10 @@
+{$ACTIVITY_DOMAIN} {
+  encode zstd gzip
+  @activity path {$ACTIVITY_BASE_PATH:/activity} {$ACTIVITY_BASE_PATH:/activity}/*
+  handle @activity {
+    reverse_proxy 127.0.0.1:4080
+  }
+  handle {
+    respond 404
+  }
+}

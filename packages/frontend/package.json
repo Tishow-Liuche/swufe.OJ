@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "activity:build": "vue-tsc -b tsconfig.activity.json && vite build --config vite.activity.config.ts",
     "prebuild": "node scripts/build-helper-bundle.mjs",
     "build": "vue-tsc -b && vite build",
     "test:markdown": "node scripts/check-markdown-renderer.mjs",
